@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaTransit — Choose App</title>
+  <link rel="stylesheet" href="shared/css/style.css" />
+  <style>
+    .hub { position: relative; z-index: 1; max-width: 900px; margin: 4rem auto; padding: 2rem; }
+    .hub-title { font-family: var(--font-display); font-size: 1.8rem; letter-spacing: 0.08em; margin-bottom: 0.5rem; }
+    .hub-sub { color: var(--text-secondary); margin-bottom: 2.5rem; }
+    .hub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 700px) { .hub-grid { grid-template-columns: 1fr; } }
+    .hub-card {
+      display: block; text-decoration: none; color: inherit;
+      padding: 2rem; border-radius: var(--radius-lg);
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .hub-card:hover {
+      border-color: var(--neon-cyan);
+      box-shadow: var(--shadow-cyan);
+    }
+    .hub-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+    .hub-card h2 { font-family: var(--font-display); font-size: 1rem; letter-spacing: 0.1em; margin-bottom: 0.5rem; color: var(--neon-cyan); }
+    .hub-card p { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
+    .hub-tag {
+      display: inline-block; margin-top: 1rem; font-family: var(--font-mono);
+      font-size: 0.65rem; padding: 4px 10px; border-radius: 4px;
+      border: 1px solid rgba(0,212,255,0.3); color: var(--neon-cyan);
+    }
+  </style>
+</head>
+<body>
+  <div class="hub">
+    <div class="hub-title">⛴ AQUATRANSIT</div>
+    <p class="hub-sub">Smart QR ferry system — split into passenger app and gate terminal</p>
+    <div class="hub-grid">
+      <a class="hub-card" href="ticket-app/login.html">
+        <div class="hub-icon">🎫</div>
+        <h2>TICKET APP (PWA)</h2>
+        <p>Passengers book tickets, view QR codes, and manage journeys. Install on phone as a progressive web app.</p>
+        <span class="hub-tag">ticket-app/</span>
+      </a>
+      <a class="hub-card" href="gate-machine/">
+        <div class="hub-icon">🚪</div>
+        <h2>GATE MACHINE</h2>
+        <p>Terminal at the ferry gate: scan QR, control smart gate, view admin logs and stats.</p>
+        <span class="hub-tag">gate-machine/</span>
+      </a>
+    </div>
+    <p style="margin-top:2rem;font-size:0.8rem;color:var(--text-dim);text-align:center;">
+      Run: <code style="color:var(--neon-cyan);">python -m http.server 8765</code> from the <code>qr-transport</code> folder
+    </p>
+  </div>
+</body>
+</html>

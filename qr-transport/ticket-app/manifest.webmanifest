@@ -1,0 +1,24 @@
+{
+  "name": "AquaTransit Tickets",
+  "short_name": "AquaTickets",
+  "description": "Book Kolkata ferry QR tickets",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#020b18",
+  "theme_color": "#00d4ff",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

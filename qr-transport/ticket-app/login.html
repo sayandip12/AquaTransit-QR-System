@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#020b18" />
+  <title>AquaTransit — Sign In</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cyan:    #00d4ff;
+      --blue:    #0066ff;
+      --green:   #00ff88;
+      --amber:   #ffaa00;
+      --red:     #ff2244;
+      --bg:      #020b18;
+      --bg2:     #040f1f;
+      --glass:   rgba(0,200,255,0.05);
+      --border:  rgba(0,200,255,0.18);
+      --text:    #e0f4ff;
+      --dim:     #3a6070;
+      --sub:     #7ab8d4;
+      --f-disp:  'Orbitron', monospace;
+      --f-body:  'Rajdhani', sans-serif;
+      --f-mono:  'Share Tech Mono', monospace;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--f-body);
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* ── Animated canvas background ── */
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── Grid overlay ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.025) 1px, transparent 1px);
+      background-size: 60px 60px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ── Layout ── */
+    .login-wrap {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    /* ── Card ── */
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(4, 15, 35, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      backdrop-filter: blur(24px);
+      padding: 2.5rem 2.2rem 2rem;
+      box-shadow: 0 0 60px rgba(0,100,255,0.15), 0 0 120px rgba(0,212,255,0.06);
+      animation: cardIn 0.7s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(40px) scale(0.95); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    /* Top glow line */
+    .login-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 12%; right: 12%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      border-radius: 2px;
+    }
+
+    /* ── Logo ── */
+    .logo-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 2rem;
+    }
+
+    .logo-icon {
+      width: 52px;
+      height: 52px;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 0 20px rgba(0,212,255,0.5);
+      flex-shrink: 0;
+      animation: logoGlow 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes logoGlow {
+      from { box-shadow: 0 0 15px rgba(0,212,255,0.4); }
+      to   { box-shadow: 0 0 30px rgba(0,212,255,0.8), 0 0 60px rgba(0,100,255,0.3); }
+    }
+
+    .logo-text {
+      font-family: var(--f-disp);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      text-shadow: 0 0 12px rgba(0,212,255,0.5);
+    }
+
+    .logo-sub {
+      font-family: var(--f-mono);
+      font-size: 0.58rem;
+      color: var(--sub);
+      letter-spacing: 0.18em;
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* ── Heading ── */
+    .login-heading {
+      font-family: var(--f-disp);
+      font-size: 1.5rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      line-height: 1.2;
+      margin-bottom: 0.4rem;
+    }
+
+    .login-heading span {
+      background: linear-gradient(90deg, var(--cyan), var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .login-sub {
+      font-size: 0.9rem;
+      color: var(--sub);
+      margin-bottom: 2rem;
+      letter-spacing: 0.03em;
+    }
+
+    /* ── Step indicators ── */
+    .steps {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 1.8rem;
+    }
+
+    .step-dot {
+      flex: 1;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--border);
+      transition: background 0.4s;
+    }
+
+    .step-dot.active { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+    .step-dot.done   { background: var(--green); }
+
+    /* ── Form ── */
+    .form-group {
+      margin-bottom: 1.2rem;
+    }
+
+    .form-label {
+      font-family: var(--f-disp);
+      font-size: 0.58rem;
+      letter-spacing: 0.16em;
+      color: var(--sub);
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1rem;
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    .form-input {
+      width: 100%;
+      font-family: var(--f-body);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      background: rgba(0, 30, 60, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px 13px 42px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .form-input::placeholder { color: var(--dim); }
+
+    .form-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0,212,255,0.12);
+      background: rgba(0, 40, 80, 0.7);
+    }
+
+    .form-input.valid {
+      border-color: var(--green);
+    }
+
+    /* ── Error hint ── */
+    .field-error {
+      font-size: 0.75rem;
+      color: var(--red);
+      margin-top: 5px;
+      display: none;
+      font-family: var(--f-mono);
+    }
+
+    .field-error.show { display: block; }
+
+    /* ── Divider ── */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 1.4rem 0;
+    }
+
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .divider span {
+      font-family: var(--f-mono);
+      font-size: 0.6rem;
+      color: var(--dim);
+      letter-spacing: 0.1em;
+    }
+
+    /* ── Submit button ── */
+    .btn-login {
+      width: 100%;
+      font-family: var(--f-disp);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 4px 24px rgba(0,100,255,0.4);
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+      position: relative;
+      overflow: hidden;
+      margin-top: 0.4rem;
+    }
+
+    .btn-login::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.12), transparent);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .btn-login:hover::after { opacity: 1; }
+    .btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,100,255,0.5); }
+    .btn-login:active { transform: translateY(0); }
+    .btn-login:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-login .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: none;
+    }
+
+    .btn-login.loading .spinner { display: block; }
+    .btn-login.loading .btn-label { opacity: 0.7; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Features row ── */
+    .features {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 1.6rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .feature {
+      text-align: center;
+    }
+
+    .feature-icon { font-size: 1.3rem; margin-bottom: 4px; }
+
+    .feature-label {
+      font-family: var(--f-mono);
+      font-size: 0.55rem;
+      color: var(--dim);
+      letter-spacing: 0.1em;
+    }
+
+    /* ── Terms ── */
+    .terms {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--dim);
+      margin-top: 1.2rem;
+      line-height: 1.5;
+    }
+
+    .terms a { color: var(--cyan); text-decoration: none; }
+
+    /* ── Toast ── */
+    .toast-container {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      font-family: var(--f-body);
+      font-size: 0.85rem;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid;
+      backdrop-filter: blur(10px);
+      animation: slideIn 0.3s ease;
+    }
+
+    .toast-error   { background: rgba(255,34,68,0.15); border-color: rgba(255,34,68,0.4); color: #ff6688; }
+    .toast-success { background: rgba(0,255,136,0.12); border-color: rgba(0,255,136,0.35); color: var(--green); }
+
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .login-card { padding: 2rem 1.4rem 1.6rem; border-radius: 18px; }
+      .login-heading { font-size: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Animated water-wave canvas background -->
+<canvas id="bgCanvas"></canvas>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="login-wrap">
+  <div class="login-card">
+
+    <!-- Logo -->
+    <div class="logo-row">
+      <div class="logo-icon">⛴</div>
+      <div>
+        <div class="logo-text">AQUATRANSIT</div>
+        <span class="logo-sub">WEST BENGAL INLAND WATERWAYS</span>
+      </div>
+    </div>
+
+    <!-- Heading -->
+    <h1 class="login-heading"><span>Begin Your</span><br>Ferry Journey</h1>
+    <p class="login-sub">Sign in to book QR tickets for Hooghly River ferries</p>
+
+    <!-- Step dots -->
+    <div class="steps">
+      <div class="step-dot active" id="dot1"></div>
+      <div class="step-dot" id="dot2"></div>
+      <div class="step-dot" id="dot3"></div>
+    </div>
+
+    <!-- Form -->
+    <form id="loginForm" novalidate>
+
+      <div class="form-group">
+        <label class="form-label" for="inputName">Full Name</label>
+        <div class="input-wrap">
+          <span class="input-icon">👤</span>
+          <input class="form-input" type="text" id="inputName"
+            placeholder="e.g. Arjun Das"
+            autocomplete="name" spellcheck="false"
+            oninput="onNameInput()" />
+        </div>
+        <div class="field-error" id="nameError">Please enter your full name.</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="inputPhone">Mobile Number</label>
+        <div class="input-wrap">
+          <span class="input-icon">📱</span>
+          <input class="form-input" type="tel" id="inputPhone"
+            placeholder="+91 98765 43210"
+            autocomplete="tel" maxlength="13"
+            oninput="onPhoneInput()" />
+        </div>
+        <div class="field-error" id="phoneError">Enter a valid 10-digit mobile number.</div>
+      </div>
+
+      <div class="divider"><span>SECURE · OFFLINE READY · INSTANT QR</span></div>
+
+      <button class="btn-login" type="submit" id="loginBtn">
+        <span class="spinner"></span>
+        <span class="btn-label">⛴ &nbsp;START YOUR JOURNEY</span>
+      </button>
+
+    </form>
+
+    <!-- Feature pills -->
+    <div class="features">
+      <div class="feature">
+        <div class="feature-icon">🎫</div>
+        <div class="feature-label">E-TICKET</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">📶</div>
+        <div class="feature-label">OFFLINE PWA</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-label">INSTANT QR</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🔒</div>
+        <div class="feature-label">SECURE</div>
+      </div>
+    </div>
+
+    <p class="terms">By continuing you agree to our <a href="#">Terms of Service</a>.<br>
+    Your data stays on your device — no server account needed.</p>
+
+  </div>
+</div>
+
+<script>
+  // ── Canvas Wave Animation ─────────────────────────────────────────────────
+  (function () {
+    const canvas = document.getElementById('bgCanvas');
+    const ctx    = canvas.getContext('2d');
+    let W, H, t = 0;
+
+    function resize() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+
+    const waves = [
+      { amp: 28, freq: 0.008, speed: 0.012, y: 0.62, alpha: 0.06, color: '#00d4ff' },
+      { amp: 20, freq: 0.012, speed: 0.018, y: 0.68, alpha: 0.05, color: '#0066ff' },
+      { amp: 35, freq: 0.006, speed: 0.008, y: 0.75, alpha: 0.04, color: '#00d4ff' },
+      { amp: 15, freq: 0.020, speed: 0.025, y: 0.55, alpha: 0.03, color: '#00ff88' },
+    ];
+
+    // Floating particles (ferry lights)
+    const particles = Array.from({ length: 40 }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: Math.random() * 1.5 + 0.3,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.15,
+      alpha: Math.random() * 0.5 + 0.1,
+    }));
+
+    function drawWave(w) {
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 4) {
+        const y = w.y * H + Math.sin(x * w.freq + t * w.speed) * w.amp
+                           + Math.sin(x * w.freq * 1.7 + t * w.speed * 0.6) * (w.amp * 0.4);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fillStyle = w.color;
+      ctx.globalAlpha = w.alpha;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    function drawParticles() {
+      particles.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+        if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#00d4ff';
+        ctx.globalAlpha = p.alpha * (0.5 + 0.5 * Math.sin(t * 0.02 + p.x));
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+    }
+
+    // Radial glow
+    function drawGlow() {
+      const g = ctx.createRadialGradient(W * 0.5, H * 0.35, 0, W * 0.5, H * 0.35, W * 0.5);
+      g.addColorStop(0, 'rgba(0,100,255,0.07)');
+      g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, W, H);
+      // Deep bg
+      ctx.fillStyle = '#020b18';
+      ctx.fillRect(0, 0, W, H);
+      drawGlow();
+      waves.forEach(drawWave);
+      drawParticles();
+      t++;
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    loop();
+  })();
+
+  // ── Step dot progression ──────────────────────────────────────────────────
+  function onNameInput() {
+    const v = document.getElementById('inputName').value.trim();
+    document.getElementById('nameError').classList.remove('show');
+    document.getElementById('inputName').classList.toggle('valid', v.length >= 2);
+    updateDots();
+  }
+
+  function onPhoneInput() {
+    const v = document.getElementById('inputPhone').value.replace(/\D/g,'');
+    document.getElementById('phoneError').classList.remove('show');
+    document.getElementById('inputPhone').classList.toggle('valid', v.length === 10);
+    updateDots();
+  }
+
+  function updateDots() {
+    const nameOk  = document.getElementById('inputName').value.trim().length >= 2;
+    const phoneOk = document.getElementById('inputPhone').value.replace(/\D/g,'').length === 10;
+    document.getElementById('dot1').className = 'step-dot active';
+    document.getElementById('dot2').className = 'step-dot' + (nameOk ? ' done' : '');
+    document.getElementById('dot3').className = 'step-dot' + (phoneOk ? ' done' : '');
+  }
+
+  // ── Toast ─────────────────────────────────────────────────────────────────
+  function toast(msg, type='error') {
+    const c = document.getElementById('toastContainer');
+    const n = document.createElement('div');
+    n.className = 'toast toast-' + type;
+    n.textContent = msg;
+    c.appendChild(n);
+    setTimeout(() => { n.style.transition='opacity 0.3s'; n.style.opacity='0'; setTimeout(()=>n.remove(),300); }, 3200);
+  }
+
+  // ── Form submit ──────────────────────────────────────────────────────────
+  document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const name  = document.getElementById('inputName').value.trim();
+    const phone = document.getElementById('inputPhone').value.replace(/\D/g,'');
+    let valid   = true;
+
+    if (name.length < 2) {
+      document.getElementById('nameError').classList.add('show');
+      valid = false;
+    }
+    if (phone.length !== 10) {
+      document.getElementById('phoneError').classList.add('show');
+      valid = false;
+    }
+    if (!valid) return;
+
+    const btn = document.getElementById('loginBtn');
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    // Simulate a brief async check
+    await new Promise(r => setTimeout(r, 900));
+
+    // Persist user info to localStorage
+    const user = { name, phone: '+91' + phone, loginAt: new Date().toISOString() };
+    localStorage.setItem('aqt_user', JSON.stringify(user));
+
+    toast('Welcome aboard, ' + name.split(' ')[0] + '! 🎫', 'success');
+    await new Promise(r => setTimeout(r, 600));
+
+    window.location.href = './index.html';
+  });
+
+  // If already logged in, skip straight to app
+  if (localStorage.getItem('aqt_user')) {
+    window.location.href = './index.html';
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>AquaTransit — Gate Terminal Hub</title>
+  <link rel="stylesheet" href="../shared/css/style.css"/>
+  <style>
+    .hub-wrap{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;}
+    .hub-logo{font-family:var(--font-display);font-size:1.6rem;font-weight:900;letter-spacing:.1em;color:var(--neon-cyan);text-shadow:0 0 20px rgba(0,212,255,.5);margin-bottom:.3rem;text-align:center;}
+    .hub-sub{font-family:var(--font-mono);font-size:.6rem;color:var(--text-secondary);letter-spacing:.2em;margin-bottom:2.5rem;text-align:center;}
+    .gate-cards{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;width:100%;max-width:700px;margin-bottom:2rem;}
+    .gate-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:2.5rem 1.5rem;border-radius:20px;border:2px solid;text-decoration:none;color:inherit;transition:all .25s;cursor:pointer;}
+    .gate-card.entry{border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.04);}
+    .gate-card.entry:hover{border-color:var(--neon-green);box-shadow:0 0 40px rgba(0,255,136,.25);transform:translateY(-4px);}
+    .gate-card.exit{border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.04);}
+    .gate-card.exit:hover{border-color:var(--neon-cyan);box-shadow:0 0 40px rgba(0,212,255,.25);transform:translateY(-4px);}
+    .gc-icon{font-size:3.5rem;}
+    .gc-title{font-family:var(--font-display);font-size:1rem;font-weight:700;letter-spacing:.12em;}
+    .gate-card.entry .gc-title{color:var(--neon-green);}
+    .gate-card.exit .gc-title{color:var(--neon-cyan);}
+    .gc-desc{font-size:.85rem;color:var(--text-secondary);text-align:center;line-height:1.5;}
+    .gc-badge{font-family:var(--font-mono);font-size:.58rem;padding:3px 10px;border-radius:4px;border:1px solid;letter-spacing:.08em;}
+    .gate-card.entry .gc-badge{border-color:rgba(0,255,136,.4);color:var(--neon-green);}
+    .gate-card.exit .gc-badge{border-color:rgba(0,212,255,.4);color:var(--neon-cyan);}
+    .admin-link{margin-top:.5rem;}
+    .admin-link a{font-family:var(--font-display);font-size:.65rem;letter-spacing:.1em;color:var(--text-secondary);text-decoration:none;border:1px solid var(--glass-border);padding:8px 20px;border-radius:6px;transition:all .2s;}
+    .admin-link a:hover{color:var(--neon-cyan);border-color:var(--neon-cyan);}
+    @media(max-width:500px){.gate-cards{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+<div class="hub-wrap">
+  <div style="width:52px;height:52px;background:linear-gradient(135deg,#0066ff,#00d4ff);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 0 24px rgba(0,212,255,.5);margin-bottom:1rem;">⛴</div>
+  <div class="hub-logo">AQUATRANSIT</div>
+  <div class="hub-sub">GATE MACHINE TERMINAL · SELECT MODE</div>
+
+  <div class="gate-cards">
+    <a class="gate-card entry" href="entry.html">
+      <div class="gc-icon">🟢</div>
+      <div class="gc-title">ENTRY GATE</div>
+      <div class="gc-desc">Passenger arrives at ferry terminal. Scan QR ticket to enter boarding area.</div>
+      <div class="gc-badge">GATE A1 · BOARDING</div>
+    </a>
+    <a class="gate-card exit" href="exit.html">
+      <div class="gc-icon">🔵</div>
+      <div class="gc-title">EXIT GATE</div>
+      <div class="gc-desc">Passenger arrives at destination. Scan QR ticket to exit the ferry.</div>
+      <div class="gc-badge">GATE B1 · ARRIVAL</div>
+    </a>
+  </div>
+
+  <div class="admin-link">
+    <a href="admin.html">📊 ADMIN DASHBOARD</a>
+  </div>
+</div>
+</body>
+</html>

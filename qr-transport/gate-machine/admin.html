@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>AquaTransit — Admin Dashboard</title>
+  <link rel="stylesheet" href="../shared/css/style.css"/>
+</head>
+<body>
+<div class="app-wrapper">
+  <nav class="nav">
+    <div class="nav-logo">
+      <div class="logo-icon">??</div>
+      <div><span class="logo-text">AQUATRANSIT</span><span class="logo-sub">ADMIN DASHBOARD</span></div>
+    </div>
+    <div class="nav-tabs">
+      <a class="nav-tab" href="./" style="text-decoration:none">? Hub</a>
+      <a class="nav-tab" href="entry.html" style="text-decoration:none">?? Entry</a>
+      <a class="nav-tab" href="exit.html" style="text-decoration:none">?? Exit</a>
+    </div>
+    <div class="nav-time">
+      <span id="navTime">--:--:--</span>
+      <span class="nav-date" id="navDate">---</span>
+    </div>
+  </nav>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <main class="page active" id="page-admin">
+    <div class="section-header">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <h1 class="section-title"><span class="title-accent"></span>ADMIN DASHBOARD</h1>
+          <p class="section-subtitle">System overview · Ticket management · Scan logs</p>
+        </div>
+        <button class="btn btn-ghost" onclick="loadAdminData()">? REFRESH</button>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card cyan"><div class="stat-icon">??</div><div class="stat-number" id="statTotal">—</div><div class="stat-label">Total Tickets</div></div>
+      <div class="stat-card green"><div class="stat-icon">?</div><div class="stat-number" id="statActive">—</div><div class="stat-label">Active Tickets</div></div>
+      <div class="stat-card amber"><div class="stat-icon">?</div><div class="stat-number" id="statCompleted">—</div><div class="stat-label">Completed Journeys</div></div>
+      <div class="stat-card purple"><div class="stat-icon">??</div><div class="stat-number" id="statInTransit">—</div><div class="stat-label">Currently On Board</div></div>
+    </div>
+    <div class="admin-search-bar">
+      <input type="text" id="adminSearch" placeholder="Search by ticket ID or passenger name..." oninput="filterTickets()" />
+      <button class="btn btn-ghost" onclick="filterTickets()">?? SEARCH</button>
+    </div>
+    <div class="glass-card" style="padding:0;margin-bottom:2rem;">
+      <div style="padding:1rem 1.2rem;border-bottom:1px solid var(--glass-border);display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-family:var(--font-display);font-size:.7rem;letter-spacing:.12em;color:var(--neon-cyan);">ALL TICKETS</span>
+        <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--text-secondary);" id="ticketCount">Loading...</span>
+      </div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Ticket ID</th><th>Passenger</th><th>Route</th><th>Date</th><th>Fare</th><th>Status</th><th>Entry</th><th>Exit</th></tr></thead>
+          <tbody id="ticketsTableBody"><tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--text-dim);">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="glass-card" style="padding:0;">
+      <div style="padding:1rem 1.2rem;border-bottom:1px solid var(--glass-border);">
+        <span style="font-family:var(--font-display);font-size:.7rem;letter-spacing:.12em;color:var(--neon-cyan);">SCAN LOGS</span>
+      </div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Time</th><th>Ticket ID</th><th>Type</th><th>Result</th></tr></thead>
+          <tbody id="scanLogsTableBody"><tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--text-dim);">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>AquaTransit — Entry Gate A1</title>
+  <link rel="stylesheet" href="../shared/css/style.css"/>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    html,body{height:100%;overflow:hidden;}
+    .kiosk{height:100vh;display:flex;flex-direction:column;position:relative;z-index:1;}
+    /* Header */
+    .kiosk-hdr{display:flex;align-items:center;justify-content:space-between;padding:0 1.4rem;height:58px;flex-shrink:0;background:rgba(2,11,24,.97);border-bottom:1px solid var(--glass-border);}
+    .kh-left{display:flex;align-items:center;gap:10px;}
+    .kh-icon{width:32px;height:32px;background:linear-gradient(135deg,#00aa55,#00ff88);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 0 12px rgba(0,255,136,.4);}
+    .kh-name{font-family:var(--font-display);font-size:.75rem;font-weight:700;letter-spacing:.1em;color:var(--neon-green);}
+    .kh-id{font-family:var(--font-mono);font-size:.55rem;color:var(--text-secondary);letter-spacing:.12em;}
+    .kh-clock{font-family:var(--font-mono);font-size:.8rem;color:var(--neon-green);text-align:right;line-height:1.3;}
+    .kh-date{font-size:.58rem;color:var(--text-secondary);display:block;}
+    /* Flash overlay */
+    .flash{position:fixed;inset:0;z-index:999;pointer-events:none;opacity:0;transition:opacity .1s;}
+    .flash.green{background:rgba(0,255,136,.15);}
+    .flash.red{background:rgba(255,34,68,.15);}
+    /* Main two-col */
+    .kiosk-main{flex:1;display:grid;grid-template-columns:1fr 1.1fr;gap:1rem;padding:1rem;overflow:hidden;min-height:0;}
+    /* Scanner panel */
+    .sp{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius-lg);padding:.9rem;display:flex;flex-direction:column;gap:.7rem;min-height:0;}
+    .sp-hdr{font-family:var(--font-display);font-size:.6rem;letter-spacing:.15em;color:var(--neon-green);text-align:center;}
+    .sp-cam{flex:1;position:relative;background:#000;border-radius:10px;overflow:hidden;min-height:0;}
+    #qr-reader{width:100%!important;height:100%!important;}
+    #qr-reader video{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:0!important;}
+    #qr-reader__dashboard,#qr-reader__header_message,#qr-reader__status_span{display:none!important;}
+    #qr-reader__scan_region img{display:none;}
+    .sp-overlay{position:absolute;inset:0;pointer-events:none;}
+    .sp-corner{position:absolute;width:24px;height:24px;border-color:var(--neon-green);border-style:solid;}
+    .sp-corner.tl{top:10px;left:10px;border-width:3px 0 0 3px;}
+    .sp-corner.tr{top:10px;right:10px;border-width:3px 3px 0 0;}
+    .sp-corner.bl{bottom:10px;left:10px;border-width:0 0 3px 3px;}
+    .sp-corner.br{bottom:10px;right:10px;border-width:0 3px 3px 0;}
+    .sp-scanline{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--neon-green),transparent);box-shadow:0 0 8px var(--neon-green);animation:scanAnim 2.2s ease-in-out infinite;}
+    @keyframes scanAnim{0%,100%{top:12%}50%{top:85%}}
+    .sp-status{text-align:center;font-family:var(--font-display);font-size:.65rem;letter-spacing:.12em;padding:6px;border-radius:6px;border:1px solid var(--glass-border);transition:all .3s;}
+    .sp-status.ready{color:var(--neon-green);border-color:rgba(0,255,136,.3);}
+    .sp-status.scanning{color:var(--neon-cyan);border-color:rgba(0,212,255,.3);animation:blink 1s infinite;}
+    .sp-status.processing{color:var(--neon-amber);border-color:rgba(255,170,0,.3);}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.5}}
+    /* Gate panel */
+    .gp{display:flex;flex-direction:column;gap:.8rem;min-height:0;}
+    .gp-hdr{display:flex;justify-content:space-between;align-items:center;padding:.6rem 1rem;background:rgba(0,0,0,.4);border:1px solid var(--glass-border);border-radius:var(--radius-sm);}
+    .gp-id{font-family:var(--font-mono);font-size:.65rem;color:var(--text-secondary);}
+    .gp-badge{font-family:var(--font-display);font-size:.68rem;letter-spacing:.12em;transition:all .3s;}
+    .gp-badge.locked{color:var(--neon-red);text-shadow:0 0 8px var(--neon-red);}
+    .gp-badge.granted{color:var(--neon-green);text-shadow:0 0 10px var(--neon-green);}
+    .gp-badge.denied{color:var(--neon-red);text-shadow:0 0 10px var(--neon-red);}
+    /* Gate visual */
+    .gate-structure{flex:1;display:flex;flex-direction:column;align-items:center;min-height:0;}
+    .gate-frame{width:100%;max-width:340px;flex:1;position:relative;background:rgba(0,15,35,.9);border:2px solid rgba(0,100,180,.4);border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 40px rgba(0,0,0,.8);transition:box-shadow .3s,border-color .3s;}
+    .gate-frame.state-granted{border-color:rgba(0,255,136,.6);box-shadow:inset 0 0 30px rgba(0,0,0,.4),0 0 60px rgba(0,255,136,.4);animation:grantGlow .5s ease;}
+    .gate-frame.state-denied{border-color:rgba(255,34,68,.6);box-shadow:inset 0 0 30px rgba(0,0,0,.4),0 0 60px rgba(255,34,68,.4);animation:shake .5s ease;}
+    @keyframes grantGlow{0%{box-shadow:inset 0 0 30px rgba(0,0,0,.8),0 0 20px rgba(0,255,136,.2)}50%{box-shadow:inset 0 0 30px rgba(0,0,0,.4),0 0 80px rgba(0,255,136,.7)}100%{box-shadow:inset 0 0 30px rgba(0,0,0,.4),0 0 60px rgba(0,255,136,.4)}}
+    @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+    .gate-light-bar{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:200px;height:6px;background:rgba(0,150,255,.3);border-radius:3px;transition:all .3s;}
+    .gate-light-bar.granted{background:rgba(0,255,136,.7);box-shadow:0 0 20px rgba(0,255,136,.8),0 4px 30px rgba(0,255,136,.4);}
+    .gate-light-bar.denied{background:rgba(255,34,68,.7);box-shadow:0 0 20px rgba(255,34,68,.8);animation:redFlash .3s steps(1,end) 3;}
+    @keyframes redFlash{0%,100%{opacity:1}50%{opacity:0}}
+    .gate-panels{display:flex;align-items:center;width:280px;height:160px;position:relative;}
+    .gate-panel-left,.gate-panel-right{height:100%;flex:1;transition:transform .6s cubic-bezier(.34,1.56,.64,1);}
+    .gate-panel-left{background:linear-gradient(135deg,rgba(0,80,160,.8),rgba(0,40,100,.8));border:1px solid rgba(0,150,255,.3);border-radius:6px 0 0 6px;transform-origin:left center;}
+    .gate-panel-right{background:linear-gradient(135deg,rgba(0,40,100,.8),rgba(0,80,160,.8));border:1px solid rgba(0,150,255,.3);border-radius:0 6px 6px 0;transform-origin:right center;}
+    .gate-panel-left::before,.gate-panel-right::before{content:'';position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,rgba(0,150,255,.08) 0,rgba(0,150,255,.08) 1px,transparent 1px,transparent 20px);border-radius:inherit;}
+    .gate-open .gate-panel-left{transform:translateX(-100%);}
+    .gate-open .gate-panel-right{transform:translateX(100%);}
+    .gate-scan-icon{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:2.5rem;opacity:.15;animation:iconPulse 3s ease-in-out infinite;transition:opacity .3s;}
+    @keyframes iconPulse{0%,100%{opacity:.12}50%{opacity:.2}}
+    .gate-message{position:absolute;bottom:16px;font-family:var(--font-display);font-size:.85rem;font-weight:700;letter-spacing:.2em;text-align:center;transition:all .3s;}
+    .gate-message.locked{color:var(--neon-cyan);text-shadow:0 0 10px rgba(0,212,255,.5);}
+    .gate-message.granted{color:var(--neon-green);text-shadow:0 0 15px rgba(0,255,136,.8);}
+    .gate-message.denied{color:var(--neon-red);text-shadow:0 0 15px rgba(255,34,68,.8);}
+    .gate-floor{width:280px;height:4px;background:linear-gradient(90deg,transparent,var(--neon-green),transparent);box-shadow:0 0 10px var(--neon-green);margin-top:6px;transition:background .3s,box-shadow .3s;}
+    .gate-floor.granted{background:linear-gradient(90deg,transparent,var(--neon-green),transparent);box-shadow:0 0 16px var(--neon-green);}
+    .gate-floor.denied{background:linear-gradient(90deg,transparent,var(--neon-red),transparent);box-shadow:0 0 16px var(--neon-red);}
+    /* Result card */
+    .result-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:12px;padding:.8rem 1rem;display:none;transition:all .3s;}
+    .result-card.show{display:block;}
+    .result-card.granted-card{border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.04);}
+    .result-card.denied-card{border-color:rgba(255,34,68,.3);background:rgba(255,34,68,.04);}
+    .rc-name{font-size:1rem;font-weight:700;margin-bottom:2px;}
+    .rc-route{font-family:var(--font-mono);font-size:.7rem;color:var(--text-secondary);}
+    .rc-id{font-family:var(--font-mono);font-size:.62rem;color:var(--neon-cyan);margin-top:4px;}
+    .rc-timer{font-family:var(--font-display);font-size:.7rem;letter-spacing:.1em;color:var(--neon-green);margin-top:6px;}
+    .rc-denied-reason{font-family:var(--font-display);font-size:.75rem;letter-spacing:.08em;color:var(--neon-red);margin-top:4px;}
+    /* Stats */
+    .gp-stats{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;flex-shrink:0;}
+    .gs-item{background:var(--glass);border:1px solid var(--glass-border);border-radius:10px;padding:.6rem;text-align:center;}
+    .gs-val{font-family:var(--font-display);font-size:1.5rem;font-weight:900;}
+    .gs-val.green{color:var(--neon-green);}
+    .gs-val.red{color:var(--neon-red);}
+    .gs-lbl{font-family:var(--font-mono);font-size:.55rem;color:var(--text-dim);letter-spacing:.1em;margin-top:2px;}
+    /* Footer */
+    .kiosk-ftr{height:44px;flex-shrink:0;background:rgba(2,11,24,.97);border-top:1px solid var(--glass-border);display:flex;align-items:center;justify-content:space-between;padding:0 1.4rem;}
+    .kiosk-ftr a{font-family:var(--font-display);font-size:.6rem;letter-spacing:.1em;color:var(--text-secondary);text-decoration:none;transition:color .2s;}
+    .kiosk-ftr a:hover{color:var(--neon-cyan);}
+    .kiosk-ftr .mode{font-family:var(--font-mono);font-size:.6rem;color:var(--text-dim);}
+    /* Toast */
+    .toast-container{position:fixed;top:1rem;right:1rem;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+    .toast{font-family:var(--font-body);font-size:.85rem;padding:10px 16px;border-radius:8px;border:1px solid;backdrop-filter:blur(10px);animation:slideIn .3s ease;}
+    .toast-error{background:rgba(255,34,68,.15);border-color:rgba(255,34,68,.4);color:#ff6688;}
+    .toast-success{background:rgba(0,255,136,.12);border-color:rgba(0,255,136,.35);color:var(--neon-green);}
+    .toast-info{background:rgba(0,212,255,.1);border-color:rgba(0,212,255,.3);color:var(--neon-cyan);}
+    @keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:none;opacity:1}}
+    @media(max-width:700px){.kiosk-main{grid-template-columns:1fr;}.gp{display:none;}}
+  </style>
+</head>
+<body>
+<div class="flash" id="flash"></div>
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="kiosk">
+  <!-- Header -->
+  <header class="kiosk-hdr">
+    <div class="kh-left">
+      <div class="kh-icon">🟢</div>
+      <div>
+        <div class="kh-name">ENTRY GATE · A1</div>
+        <div class="kh-id">HOWRAH FERRY TERMINAL · BOARDING</div>
+      </div>
+    </div>
+    <div class="kh-clock">
+      <span id="navTime">--:--:--</span>
+      <span class="kh-date" id="navDate">---</span>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <div class="kiosk-main">
+
+    <!-- LEFT: QR Scanner -->
+    <div class="sp">
+      <div class="sp-hdr">📷 SCAN QR TICKET TO BOARD</div>
+      <div class="sp-cam">
+        <div id="qr-reader"></div>
+        <div class="sp-overlay">
+          <div class="sp-corner tl"></div>
+          <div class="sp-corner tr"></div>
+          <div class="sp-corner bl"></div>
+          <div class="sp-corner br"></div>
+          <div class="sp-scanline" id="scanLine"></div>
+        </div>
+      </div>
+      <div class="sp-status ready" id="spStatus">⬤ READY — HOLD TICKET QR IN FRONT OF CAMERA</div>
+    </div>
+
+    <!-- RIGHT: Gate Visual -->
+    <div class="gp">
+      <div class="gp-hdr">
+        <span class="gp-id">GATE-A1 · HOWRAH FERRY TERMINAL</span>
+        <span class="gp-badge locked" id="gpBadge">🔒 LOCKED</span>
+      </div>
+
+      <div class="gate-structure">
+        <div class="gate-frame" id="gateFrame">
+          <div class="gate-light-bar" id="gateLightBar"></div>
+          <div class="gate-panels" id="gatePanels">
+            <div class="gate-panel-left" id="panelLeft"></div>
+            <div class="gate-panel-right" id="panelRight"></div>
+          </div>
+          <div class="gate-scan-icon" id="gateIcon">🔒</div>
+          <div class="gate-message locked" id="gateMsg">SCAN QR TO ENTER</div>
+        </div>
+        <div class="gate-floor" id="gateFloor"></div>
+      </div>
+
+      <!-- Passenger info after scan -->
+      <div class="result-card" id="resultCard">
+        <div class="rc-name" id="rcName"></div>
+        <div class="rc-route" id="rcRoute"></div>
+        <div class="rc-id" id="rcId"></div>
+        <div class="rc-timer" id="rcTimer"></div>
+        <div class="rc-denied-reason" id="rcReason"></div>
+      </div>
+
+      <!-- Stats -->
+      <div class="gp-stats">
+        <div class="gs-item">
+          <div class="gs-val green" id="statGranted">0</div>
+          <div class="gs-lbl">ENTRIES TODAY</div>
+        </div>
+        <div class="gs-item">
+          <div class="gs-val red" id="statDenied">0</div>
+          <div class="gs-lbl">DENIED</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="kiosk-ftr">
+    <a href="./">← HUB</a>
+    <span class="mode" id="dataMode">Demo (localStorage)</span>
+    <a href="exit.html">EXIT GATE →</a>
+  </footer>
+</div>
+
+<script type="module">
+import { VAL, validateTicket } from '../shared/js/validation.js';
+import { firebaseAvailable } from '../shared/js/data-store.js';
+import { showToast, initClock, stationAbbr } from '../shared/js/utils.js';
+import { playSuccess, playError, playScanBeep } from '../shared/js/sound-engine.js';
+
+// ── State ──────────────────────────────────────────────────────────────
+let scanner = null;
+let processing = false;
+let grantedCount = 0;
+let deniedCount  = 0;
+let closeTimer   = null;
+
+// ── Init ───────────────────────────────────────────────────────────────
+initClock();
+const modeEl = document.getElementById('dataMode');
+if (modeEl) modeEl.textContent = firebaseAvailable ? 'Firebase LIVE' : 'Demo (localStorage)';
+
+// Auto-start scanner after short delay (let camera permissions settle)
+setTimeout(startScanner, 800);
+
+// ── Gate State ─────────────────────────────────────────────────────────
+function setGate(state, ticket, message) {
+  const frame  = document.getElementById('gateFrame');
+  const panels = document.getElementById('gatePanels');
+  const icon   = document.getElementById('gateIcon');
+  const msg    = document.getElementById('gateMsg');
+  const lightB = document.getElementById('gateLightBar');
+  const floor  = document.getElementById('gateFloor');
+  const badge  = document.getElementById('gpBadge');
+  const flash  = document.getElementById('flash');
+  const rc     = document.getElementById('resultCard');
+
+  // Reset classes
+  frame.className  = 'gate-frame';
+  panels.className = 'gate-panels';
+  lightB.className = 'gate-light-bar';
+  floor.className  = 'gate-floor';
+  msg.className    = 'gate-message';
+  badge.className  = 'gp-badge';
+  flash.className  = 'flash';
+  rc.className     = 'result-card';
+
+  if (state === 'granted') {
+    frame.classList.add('state-granted');
+    panels.classList.add('gate-open');
+    lightB.classList.add('granted');
+    floor.classList.add('granted');
+    msg.classList.add('granted');
+    badge.classList.add('granted');
+    icon.textContent  = '✅';
+    msg.textContent   = 'ENTRY GRANTED';
+    badge.textContent = '✅ ENTRY GRANTED';
+
+    // Green screen flash
+    flash.classList.add('green');
+    flash.style.opacity = '1';
+    setTimeout(() => { flash.style.opacity = '0'; }, 400);
+
+    // Populate result card
+    rc.classList.add('show', 'granted-card');
+    document.getElementById('rcName').textContent   = ticket ? ticket.passenger_name : '';
+    document.getElementById('rcRoute').textContent  = ticket ? `${stationAbbr(ticket.from)} → ${stationAbbr(ticket.to)} · ₹${ticket.amount}` : '';
+    document.getElementById('rcId').textContent     = ticket ? ticket.ticket_id : '';
+    document.getElementById('rcReason').textContent = '';
+    playSuccess();
+
+    // Countdown then auto-close
+    let secs = 4;
+    document.getElementById('rcTimer').textContent = `🔓 Gate closing in ${secs}s…`;
+    if (closeTimer) clearInterval(closeTimer);
+    closeTimer = setInterval(() => {
+      secs--;
+      if (secs > 0) {
+        document.getElementById('rcTimer').textContent = `🔓 Gate closing in ${secs}s…`;
+      } else {
+        clearInterval(closeTimer);
+        setGate('locked');
+        startScanner();
+      }
+    }, 1000);
+
+    grantedCount++;
+    document.getElementById('statGranted').textContent = grantedCount;
+
+  } else if (state === 'denied') {
+    frame.classList.add('state-denied');
+    lightB.classList.add('denied');
+    floor.classList.add('denied');
+    msg.classList.add('denied');
+    badge.classList.add('denied');
+    icon.textContent  = '❌';
+    msg.textContent   = 'ACCESS DENIED';
+    badge.textContent = '❌ ACCESS DENIED';
+
+    // Red screen flash
+    flash.classList.add('red');
+    flash.style.opacity = '1';
+    setTimeout(() => { flash.style.opacity = '0'; }, 500);
+
+    // Show reason
+    rc.classList.add('show', 'denied-card');
+    document.getElementById('rcName').textContent   = ticket ? ticket.passenger_name : '';
+    document.getElementById('rcRoute').textContent  = ticket ? `${stationAbbr(ticket.from)} → ${stationAbbr(ticket.to)}` : '';
+    document.getElementById('rcId').textContent     = ticket ? ticket.ticket_id : '';
+    document.getElementById('rcReason').textContent = message || 'Access denied';
+    document.getElementById('rcTimer').textContent  = '';
+    playError();
+
+    deniedCount++;
+    document.getElementById('statDenied').textContent = deniedCount;
+
+    // Auto-reset after 2.5s
+    if (closeTimer) clearInterval(closeTimer);
+    closeTimer = setTimeout(() => {
+      setGate('locked');
+      startScanner();
+    }, 2500);
+
+  } else {
+    // Locked
+    msg.classList.add('locked');
+    badge.classList.add('locked');
+    icon.textContent  = '🔒';
+    msg.textContent   = 'SCAN QR TO ENTER';
+    badge.textContent = '🔒 LOCKED';
+    rc.className      = 'result-card';
+  }
+}
+
+// ── Scanner ────────────────────────────────────────────────────────────
+function startScanner() {
+  if (processing) return;
+  const statusEl = document.getElementById('spStatus');
+  statusEl.className  = 'sp-status scanning';
+  statusEl.textContent = '📷 CAMERA ACTIVE — SHOW QR CODE';
+
+  const H = window.Html5Qrcode;
+  if (!H) { statusEl.textContent = 'Camera library not loaded.'; return; }
+
+  // Clear previous instance
+  if (scanner) {
+    scanner.clear().catch(() => {});
+  }
+
+  scanner = new H('qr-reader');
+  H.getCameras().then(cameras => {
+    if (!cameras || !cameras.length) {
+      statusEl.className  = 'sp-status ready';
+      statusEl.textContent = '⚠ No camera found';
+      return;
+    }
+    scanner.start(
+      { facingMode: 'environment' },
+      { fps: 12, qrbox: { width: 240, height: 240 } },
+      onScanSuccess,
+      () => {}   // ignore per-frame errors
+    ).catch(err => {
+      statusEl.className  = 'sp-status ready';
+      statusEl.textContent = '⚠ Camera permission denied';
+    });
+  }).catch(() => {
+    statusEl.className  = 'sp-status ready';
+    statusEl.textContent = '⚠ Camera error';
+  });
+}
+
+async function onScanSuccess(decodedText) {
+  if (processing) return;
+  processing = true;
+
+  const statusEl = document.getElementById('spStatus');
+  statusEl.className  = 'sp-status processing';
+  statusEl.textContent = '⏳ VALIDATING TICKET…';
+
+  // Stop scanner immediately
+  if (scanner) {
+    scanner.stop().catch(() => {});
+  }
+
+  playScanBeep();
+
+  // Validate ticket
+  const result = await validateTicket(decodedText);
+
+  if (result.code === VAL.ACCESS_GRANTED_ENTRY) {
+    // ✅ Valid entry
+    setGate('granted', result.ticket, result.message);
+    statusEl.className  = 'sp-status ready';
+    statusEl.textContent = '✅ ENTRY GRANTED — PLEASE PROCEED';
+
+  } else if (result.code === VAL.ACCESS_GRANTED_EXIT) {
+    // Wrong gate — this ticket already did entry, needs exit gate
+    setGate('denied', result.ticket, 'Already boarded — use EXIT GATE');
+    statusEl.className  = 'sp-status ready';
+    statusEl.textContent = '⚠ USE EXIT GATE';
+
+  } else {
+    // ❌ Denied — show reason
+    const reasons = {
+      ACCESS_DENIED_DATE:    'Ticket not valid today',
+      ACCESS_DENIED_EXPIRED: 'Journey already completed',
+      ACCESS_DENIED_USED:    'Ticket already used',
+      ACCESS_DENIED_INVALID: 'Invalid QR code'
+    };
+    setGate('denied', result.ticket, reasons[result.code] || result.message);
+    statusEl.className  = 'sp-status ready';
+    statusEl.textContent = '❌ ACCESS DENIED';
+  }
+
+  processing = false;
+}
+
+console.log('%c🟢 AquaTransit Entry Gate A1', 'color:#00ff88;font-weight:bold;');
+</script>
+</body>
+</html>
